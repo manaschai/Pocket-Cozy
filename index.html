@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Cozy • Card Shop & Collection Binder</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">🥐</div>
+        <div class="brand-title">
+          <h1>Pocket Cozy TCG</h1>
+          <div class="collector-rank-pill">
+            <span>🏷️</span>
+            <span id="collector-title-text">Novice Collector</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="shop" id="tab-btn-shop">
+          <span>🛍️</span> Pack Shop
+        </button>
+        <button class="nav-tab" data-tab="binder" id="tab-btn-binder">
+          <span>📖</span> Card Binder
+          <span class="tab-badge" id="binder-new-badge" style="display: none;">NEW</span>
+        </button>
+        <button class="nav-tab" data-tab="pins" id="tab-btn-pins">
+          <span>📌</span> Pin Board
+          <span class="tab-badge" id="pins-new-badge" style="display: none;">NEW</span>
+        </button>
+        <button class="nav-tab" data-tab="trade" id="tab-btn-trade">
+          <span>🤝</span> Trading &amp; Dust
+          <span class="tab-badge" id="dupe-count-badge" style="display: none;">0</span>
+        </button>
+      </nav>
+
+      <div class="stats-bar">
+        <div class="currency-pill coins" title="Cozy Coins - Spend on Booster Packs & Pin Capsules">
+          <span>🪙</span>
+          <span id="coin-count">220</span>
+        </div>
+        <div class="currency-pill dust" title="Star Dust - Craft missing cards, pins, or foil finishes">
+          <span>✨</span>
+          <span id="dust-count">35</span>
+        </div>
+        <div class="currency-pill progress" title="Unique Cards Collected">
+          <span>🃏</span>
+          <span id="collection-progress">0 / 36</span>
+        </div>
+        <div class="currency-pill progress" title="Unique Enamel Pins Collected" style="border-color: #fbcfe8; background: #fdf2f8; color: #9d174d;">
+          <span>📌</span>
+          <span id="pin-collection-progress">0 / 16</span>
+        </div>
+        <button class="icon-btn" id="btn-save-menu" title="Save &amp; Backup Collection" aria-label="Save and Backup Collection">
+          💾
+        </button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+          🔊
+        </button>
+        <button class="icon-btn" id="btn-reset" title="Reset Save Data" aria-label="Reset Save Data">
+          ⚙️
+        </button>
+        <input type="file" id="import-save-input" accept=".json" style="display: none;" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-content">
+    <!-- Cozy Display Shelf Banner (Always visible so players can admire & collect passive coins) -->
+    <section class="shelf-banner" aria-label="Cozy Display Shelf">
+      <div class="shelf-info">
+        <h2>
+          <span>🪴 Cozy Window Display Shelf</span>
+          <span style="font-size: 0.78rem; font-weight: 800; color: #065f46; background: #d1fae5; padding: 0.15rem 0.55rem; border-radius: 99px;">
+            +<span id="shelf-rate-per-min">0</span> 🪙 / min
+          </span>
+        </h2>
+        <p>Showcase up to 5 favorite cards from your binder! Visitors drop Cozy Coins into your tip jar while admiring them.</p>
+      </div>
+
+      <div class="shelf-slots" id="shelf-slots-container">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="shelf-claim-box">
+        <button class="btn-gold" id="btn-claim-shelf">
+          <span>🫙</span> Claim Tip Jar (<span id="shelf-unclaimed-coins">0</span> 🪙)
+        </button>
+        <button class="btn-secondary" id="btn-care-package" style="padding: 0.38rem 0.75rem; font-size: 0.78rem;">
+          🎁 Daily Care Bonus (+45 🪙)
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: PACK SHOP -->
+    <section class="view-section active" id="view-shop">
+      <div class="shop-header-row">
+        <div>
+          <h2>✨ Booster Pack Counter</h2>
+          <p style="color: var(--ink-muted); font-size: 0.9rem;">
+            Each pack contains 5 cards with a guaranteed Uncommon+ slot and chances for Holo, Gold Etched, or Prismatic Cosmos foils!
+          </p>
+        </div>
+        <div class="pity-meter" id="pity-meter-text">
+          🌟 Secret Rare Pity: 0 / 10 Packs
+        </div>
+      </div>
+
+      <div class="packs-grid" id="packs-grid-container">
+        <!-- Booster packs injected here -->
+      </div>
+
+      <div class="shop-header-row" style="margin-top: 1.5rem;">
+        <div>
+          <h2>📌 Enamel Pin Capsule Gashapon</h2>
+          <p style="color: var(--ink-muted); font-size: 0.9rem;">
+            Roll a blind capsule for hard-enamel pins! Pinned badges on your Corkboard earn passive Coins and discount all Booster Packs!
+          </p>
+        </div>
+      </div>
+
+      <div class="capsules-grid" id="shop-capsules-grid-container">
+        <!-- Pin capsule machines also shown here for quick rolling -->
+      </div>
+    </section>
+
+    <!-- VIEW 2B: ENAMEL PIN BOARD & CAPSULE COLLECTION -->
+    <section class="view-section" id="view-pins">
+      <!-- 6-Slot Corkboard Showcase -->
+      <div class="corkboard-showcase">
+        <div class="corkboard-header">
+          <div>
+            <h2 style="font-size: 1.25rem; font-weight: 900;">📌 Cozy Corkboard &amp; Ita Bag Display (6 Slots)</h2>
+            <p style="font-size: 0.85rem; color: #5c3d22;">
+              Pin up to 6 enamel badges here! Every pinned badge adds passive Cozy Coins/min AND lowers Booster Pack prices.
+            </p>
+          </div>
+          <div class="corkboard-buff-pills">
+            <span class="corkboard-buff-pill">🪙 Corkboard Bonus: +<span id="pinboard-income-text">0</span> / min</span>
+            <span class="corkboard-buff-pill" style="background: #dcfce7; border-color: #22c55e; color: #14532d;">
+              🏷️ Booster Pack Discount: -<span id="pinboard-discount-text">0</span>%
+            </span>
+          </div>
+        </div>
+
+        <div class="corkboard-slots-grid" id="corkboard-slots-container">
+          <!-- 6 Corkboard pin slots populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Gashapon Capsule Dispensers -->
+      <div class="shop-header-row">
+        <div>
+          <h2>🔮 Enamel Pin Capsule Dispensers</h2>
+          <p style="color: var(--ink-muted); font-size: 0.88rem;">
+            Each capsule contains 1 Enamel Pin in Rose Brass, ✨ Glitter Epoxy, 👑 24K Gold Plated, or 🌙 Glow-in-the-Dark finish!
+          </p>
+        </div>
+      </div>
+
+      <div class="capsules-grid" id="capsules-grid-container">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- 16-Pin Enamel Collection Tray -->
+      <div class="binder-controls">
+        <div class="set-selector-pills" id="pin-series-pills">
+          <!-- Series filter buttons injected here -->
+        </div>
+      </div>
+
+      <div class="binder-book">
+        <div class="binder-page-header" id="pin-tray-header">
+          <!-- Series title & completion bonus -->
+        </div>
+        <div class="pin-tray-grid" id="pin-tray-grid-container">
+          <!-- 16 Pin backing cards injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: COLLECTION BINDER -->
+    <section class="view-section" id="view-binder">
+      <div class="binder-controls">
+        <div class="set-selector-pills" id="binder-set-pills">
+          <!-- Set filter buttons injected here -->
+        </div>
+
+        <div class="binder-filter-group">
+          <select class="binder-select" id="filter-ownership" aria-label="Filter by ownership">
+            <option value="all">Show All Slots (3x3 Binder)</option>
+            <option value="owned">Owned Only</option>
+            <option value="missing">Missing Only</option>
+            <option value="foil">Foil Variants Only (Holo+)</option>
+            <option value="dupes">Has Duplicates</option>
+          </select>
+
+          <select class="binder-select" id="filter-rarity" aria-label="Filter by rarity">
+            <option value="all">All Rarities</option>
+            <option value="common">● Common</option>
+            <option value="uncommon">◆◆ Uncommon</option>
+            <option value="rare">★★★ Rare</option>
+            <option value="secret">✦✦✦✦ Secret Rare</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="binder-book">
+        <div class="binder-page-header" id="binder-page-header">
+          <!-- Set title, completion progress, and reward badge -->
+        </div>
+        <div class="binder-grid" id="binder-cards-grid">
+          <!-- Cards & empty pockets injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TRADING POST & DUPLICATE RECYCLER -->
+    <section class="view-section" id="view-trade">
+      <div class="trade-layout">
+        <!-- Left: Duplicate Recycler -->
+        <div class="panel-box">
+          <h3>♻️ Duplicate Recycler &amp; Star Dust</h3>
+          <p class="panel-sub">
+            Safely recycle extra copies of cards you already own. You will always keep at least <strong>1 copy of every card &amp; foil finish</strong> in your binder!
+          </p>
+
+          <div class="recycler-summary" id="recycler-summary-box">
+            <!-- Dynamically populated -->
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.4rem;">
+            <button class="btn-gold" id="btn-recycle-coins" style="flex: 1;">
+              🪙 Sell All Dupes for Coins
+            </button>
+            <button class="btn-primary" id="btn-recycle-dust" style="flex: 1; background: var(--accent-purple);">
+              ✨ Turn All Dupes into Star Dust
+            </button>
+          </div>
+
+          <div style="border-top: 2px dashed var(--border-warm); padding-top: 1rem;">
+            <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">💡 How to Craft Missing Cards</h4>
+            <p style="font-size: 0.84rem; color: var(--ink-muted); line-height: 1.45;">
+              Open your <strong>Collection Binder</strong> and click any empty pocket to craft that card with <strong>Star Dust ✨</strong>, or click an owned card to craft a shiny <strong>Holo, Gold, or Prismatic</strong> finish!
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Cozy NPC Trading Post -->
+        <div class="panel-box">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+            <h3>🤝 Neighborhood Trading Post</h3>
+            <button class="btn-secondary" id="btn-refresh-trades" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+              🔄 Invite New Visitors
+            </button>
+          </div>
+          <p class="panel-sub">
+            Local collectors visit the cafe looking for cards from their favorite set and often offer unowned cards or Holo foils in return!
+          </p>
+
+          <div class="npc-offers-list" id="npc-offers-container">
+            <!-- NPC trade cards injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PACK OPENING INTERACTIVE OVERLAY -->
+  <div class="pack-stage-overlay" id="pack-stage-overlay" role="dialog" aria-modal="true">
+    <div class="stage-header">
+      <div id="god-pack-banner" class="god-pack-banner" style="display: none;">
+        🌈✨ SUPER LUCKY PRISMATIC GOD PACK! ALL RARES &amp; FOILS! ✨🌈
+      </div>
+      <h2 id="stage-title">Booster Pack Ready!</h2>
+      <p id="stage-subtitle">Click the foil pack to tear it open</p>
+    </div>
+
+    <!-- Step 1: Unopened Pack -->
+    <div class="stage-pack-tear-box" id="stage-tear-box">
+      <!-- Pack visual rendered here -->
+    </div>
+
+    <!-- Step 2: 5 Face-down / Flipped Cards -->
+    <div class="pulled-cards-row" id="stage-cards-row" style="display: none;">
+      <!-- 5 flip cards rendered here -->
+    </div>
+
+    <div class="stage-controls">
+      <button class="btn-gold" id="btn-stage-flip-all" style="display: none;">
+        ✨ Flip All Cards
+      </button>
+      <button class="btn-primary" id="btn-stage-open-another" style="display: none;">
+        🛍️ Open Another Pack
+      </button>
+      <button class="btn-secondary" id="btn-stage-done" style="display: none;">
+        📖 Done
+      </button>
+    </div>
+  </div>
+
+  <!-- CARD INSPECT & CRAFTING MODAL -->
+  <div class="modal-backdrop" id="card-inspect-modal" role="dialog" aria-modal="true">
+    <div class="modal-card-dialog" id="card-inspect-content">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

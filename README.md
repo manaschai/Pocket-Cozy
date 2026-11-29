@@ -2,7 +2,10 @@
 
 A cozy gacha card & enamel pin collecting web game with interactive 3D holographic cards, blind pin capsules, a 6-slot corkboard, a 5-slot window display shelf, duplicate recycling, Star Dust crafting, and NPC trading.
 
-## How to Play
+## 🌐 Play Online (GitHub Pages)
+👉 **[Play Pocket Cozy Online in Your Browser](https://manaschai.github.io/Pocket-Cozy/)**
+
+## How to Play Locally
 Double-click **[index.html](./index.html)** to open and play directly in any modern browser.
 
 ## Features

@@ -41,6 +41,8 @@ function createInitialState() {
     pinInventory: {}, // `${pinId}__${finishId}` -> { pinId, finish, count, firstPulledAt, isNew }
     pinBoard: [], // Up to 6 pinned enamel pins on the Corkboard / Ita Bag
     claimedPinSeries: [],
+    pinTradeOffers: [],
+    communityPinBoard: [],
     unlockedTitles: ['Novice Collector'],
     activeTitle: 'Novice Collector',
     tradeOffers: [],
@@ -54,6 +56,12 @@ class GameState {
     this.state = this.load();
     if (!this.state.tradeOffers || this.state.tradeOffers.length === 0) {
       this.refreshTradeOffers();
+    }
+    if (!this.state.pinTradeOffers || this.state.pinTradeOffers.length === 0) {
+      this.refreshPinTradeOffers();
+    }
+    if (!this.state.communityPinBoard || this.state.communityPinBoard.length === 0) {
+      this.refreshCommunityPinBoard();
     }
   }
 
@@ -80,6 +88,8 @@ class GameState {
   resetSave() {
     this.state = createInitialState();
     this.refreshTradeOffers();
+    this.refreshPinTradeOffers();
+    this.refreshCommunityPinBoard();
     this.save();
   }
 
@@ -795,6 +805,198 @@ class GameState {
       giveCard: getCardById(offer.giveCardId),
       giveFinish: offer.giveFinish,
       bonusCoins: offer.bonusCoins
+    };
+  }
+
+  // ================= ENAMEL PIN TRADING (NPC LANYARDS & COMMUNITY SWAP BOARD) =================
+
+  refreshPinTradeOffers() {
+    const offers = [];
+    for (const npc of NPC_TRADERS) {
+      const preferredPins = PINS.filter((p) => p.seriesId === npc.preferredSet);
+      const otherPins = PINS.filter((p) => p.seriesId !== npc.preferredSet);
+
+      // Prefer asking for a pin the player owns
+      const ownedInSeries = preferredPins.filter((p) => this.getPinTotalCount(p.id) > 0);
+      const wantPin =
+        ownedInSeries.length > 0 && Math.random() < 0.75
+          ? ownedInSeries[Math.floor(Math.random() * ownedInSeries.length)]
+          : preferredPins[Math.floor(Math.random() * preferredPins.length)];
+
+      // Offer an unowned pin of same rarity (or random pin of same rarity) with chance of Glitter/Gold/Glow finish!
+      const unownedSameRarity = otherPins.filter(
+        (p) => p.rarity === wantPin.rarity && this.getPinTotalCount(p.id) === 0
+      );
+      const sameRarityPool = otherPins.filter((p) => p.rarity === wantPin.rarity);
+      const givePin =
+        unownedSameRarity.length > 0
+          ? unownedSameRarity[Math.floor(Math.random() * unownedSameRarity.length)]
+          : sameRarityPool[Math.floor(Math.random() * sameRarityPool.length)] || otherPins[0];
+
+      const fRoll = Math.random();
+      let giveFinish = 'rose';
+      if (fRoll < 0.08) giveFinish = 'neon';
+      else if (fRoll < 0.22) giveFinish = 'gold';
+      else if (fRoll < 0.52) giveFinish = 'glitter';
+
+      const bonusDust = Math.floor(Math.random() * 12) + 6;
+
+      offers.push({
+        id: `pinoff_${npc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        npcId: npc.id,
+        wantPinId: wantPin.id,
+        givePinId: givePin.id,
+        giveFinish,
+        bonusDust,
+        completed: false
+      });
+    }
+    this.state.pinTradeOffers = offers;
+    this.save();
+    return offers;
+  }
+
+  executePinTrade(offerId) {
+    const offer = (this.state.pinTradeOffers || []).find((o) => o.id === offerId);
+    if (!offer || offer.completed) return { error: 'Pin trade offer no longer available.' };
+
+    const inv = this.state.pinInventory || {};
+    const finishesOrder = ['rose', 'glitter', 'gold', 'neon'];
+    let chosenKey = null;
+    for (const f of finishesOrder) {
+      const k = this.getKey(offer.wantPinId, f);
+      if (inv[k] && inv[k].count > 0) {
+        chosenKey = k;
+        break;
+      }
+    }
+
+    if (!chosenKey) {
+      return { error: 'You do not own the requested enamel pin yet!' };
+    }
+
+    // Deduct 1 copy
+    inv[chosenKey].count -= 1;
+    if (inv[chosenKey].count <= 0 && this.state.pinBoard) {
+      const boardIdx = this.state.pinBoard.indexOf(chosenKey);
+      if (boardIdx >= 0) this.state.pinBoard.splice(boardIdx, 1);
+    }
+
+    // Grant offered pin + bonus Star Dust
+    const giveKey = this.getKey(offer.givePinId, offer.giveFinish);
+    if (!inv[giveKey]) {
+      inv[giveKey] = {
+        pinId: offer.givePinId,
+        finish: offer.giveFinish,
+        count: 0,
+        firstPulledAt: Date.now(),
+        isNew: true
+      };
+    }
+    inv[giveKey].count += 1;
+    this.state.stardust += offer.bonusDust;
+    offer.completed = true;
+
+    if (!this.state.pinBoard) this.state.pinBoard = [];
+    if (this.state.pinBoard.length < 6 && !this.state.pinBoard.includes(giveKey)) {
+      this.state.pinBoard.push(giveKey);
+    }
+
+    this.save();
+    return {
+      success: true,
+      givePin: getPinById(offer.givePinId),
+      giveFinish: offer.giveFinish,
+      bonusDust: offer.bonusDust
+    };
+  }
+
+  // Generate 3 pins on the Cafe Community Pin Swap Corkboard
+  refreshCommunityPinBoard() {
+    const slots = [];
+    const targetRarities = ['common', 'uncommon', 'rare'];
+    for (let i = 0; i < 3; i++) {
+      const rarity = i === 2 && Math.random() < 0.22 ? 'secret' : targetRarities[i];
+      const pool = PINS.filter((p) => p.rarity === rarity);
+      const unownedPool = pool.filter((p) => this.getPinTotalCount(p.id) === 0);
+      const chosenPin =
+        unownedPool.length > 0 && Math.random() < 0.65
+          ? unownedPool[Math.floor(Math.random() * unownedPool.length)]
+          : pool[Math.floor(Math.random() * pool.length)] || PINS[0];
+
+      const fRoll = Math.random();
+      let finish = 'rose';
+      if (fRoll < 0.07) finish = 'neon';
+      else if (fRoll < 0.2) finish = 'gold';
+      else if (fRoll < 0.48) finish = 'glitter';
+
+      slots.push({
+        slotIndex: i,
+        pinId: chosenPin.id,
+        finish,
+        leftBy: NPC_TRADERS[(i + Math.floor(Math.random() * NPC_TRADERS.length)) % NPC_TRADERS.length].name
+      });
+    }
+    this.state.communityPinBoard = slots;
+    this.save();
+    return slots;
+  }
+
+  // Swap one of the player's owned pins (`playerKey`) with slot `slotIndex` on the Community Swap Board
+  swapWithCommunityBoard(slotIndex, playerKey) {
+    const board = this.state.communityPinBoard || [];
+    const boardSlot = board[slotIndex];
+    if (!boardSlot) return { error: 'Invalid swap board slot.' };
+
+    const inv = this.state.pinInventory || {};
+    const playerEntry = inv[playerKey];
+    if (!playerEntry || playerEntry.count <= 0) {
+      return { error: 'You do not own that pin to trade!' };
+    }
+
+    const boardPin = getPinById(boardSlot.pinId);
+    const playerPin = getPinById(playerEntry.pinId);
+    if (!boardPin || !playerPin) return { error: 'Pin data not found.' };
+
+    // Deduct 1 of player's chosen pin
+    playerEntry.count -= 1;
+    if (playerEntry.count <= 0 && this.state.pinBoard) {
+      const idx = this.state.pinBoard.indexOf(playerKey);
+      if (idx >= 0) this.state.pinBoard.splice(idx, 1);
+    }
+
+    // Grant the community board pin to player
+    const giveKey = this.getKey(boardPin.id, boardSlot.finish);
+    if (!inv[giveKey]) {
+      inv[giveKey] = {
+        pinId: boardPin.id,
+        finish: boardSlot.finish,
+        count: 0,
+        firstPulledAt: Date.now(),
+        isNew: true
+      };
+    }
+    inv[giveKey].count += 1;
+
+    if (!this.state.pinBoard) this.state.pinBoard = [];
+    if (this.state.pinBoard.length < 6 && !this.state.pinBoard.includes(giveKey)) {
+      this.state.pinBoard.push(giveKey);
+    }
+
+    // Place the player's traded pin onto the Community Board slot!
+    board[slotIndex] = {
+      slotIndex,
+      pinId: playerPin.id,
+      finish: playerEntry.finish,
+      leftBy: 'You'
+    };
+
+    this.save();
+    return {
+      success: true,
+      receivedPin: boardPin,
+      receivedFinish: boardSlot.finish,
+      tradedPin: playerPin
     };
   }
 }

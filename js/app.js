@@ -31,6 +31,7 @@ const game = new GameState();
 let activeTab = 'shop';
 let activeBinderSet = 'bakery'; // or 'all'
 let activePinSeries = 'all'; // 'all' or seriesId
+let activeTradeMode = 'cards'; // 'cards' or 'pins'
 let currentPackSession = null; // { set, pulls, isGodPack, flippedCount }
 
 // ================= INITIALIZATION =================
@@ -190,13 +191,51 @@ function setupControls() {
     }
   });
 
-  // Refresh NPC trade offers
+  // Refresh NPC trade offers (both cards and pins)
   document.getElementById('btn-refresh-trades').addEventListener('click', () => {
     sound.playPop();
     game.refreshTradeOffers();
+    game.refreshPinTradeOffers();
     renderTradeView();
-    showToast('New collectors arrived at the Neighborhood Trading Post! 🤝');
+    showToast('New card & pin collectors arrived at the Neighborhood Trading Post! 🤝');
   });
+
+  // Switch between Card Trades and Enamel Pin Trades
+  const btnModeCards = document.getElementById('btn-trade-mode-cards');
+  const btnModePins = document.getElementById('btn-trade-mode-pins');
+  if (btnModeCards && btnModePins) {
+    btnModeCards.addEventListener('click', () => {
+      sound.playPop();
+      activeTradeMode = 'cards';
+      renderTradeView();
+    });
+    btnModePins.addEventListener('click', () => {
+      sound.playPop();
+      activeTradeMode = 'pins';
+      renderTradeView();
+    });
+  }
+
+  // Jump from Pin Board straight to Pin Trading
+  const btnJumpPinTrade = document.getElementById('btn-jump-pin-trade');
+  if (btnJumpPinTrade) {
+    btnJumpPinTrade.addEventListener('click', () => {
+      sound.playPop();
+      activeTradeMode = 'pins';
+      switchTab('trade');
+    });
+  }
+
+  // Restock the 3-Slot Cafe Community Pin Swap Corkboard
+  const btnRefreshCommPins = document.getElementById('btn-refresh-community-pins');
+  if (btnRefreshCommPins) {
+    btnRefreshCommPins.addEventListener('click', () => {
+      sound.playPop();
+      game.refreshCommunityPinBoard();
+      renderTradeView();
+      showToast('Cafe barista restocked the Community Pin Swap Board! 📋');
+    });
+  }
 
   // Pack Stage buttons
   document.getElementById('btn-stage-flip-all').addEventListener('click', () => {
@@ -940,9 +979,93 @@ function renderTradeView() {
   document.getElementById('btn-recycle-coins').disabled = extraCount === 0;
   document.getElementById('btn-recycle-dust').disabled = extraCount === 0;
 
-  // Render NPC Trade Offers
+  // Render Cafe Community Pin Swap Board (3 slots)
+  renderCommunityPinSwapBoard();
+
+  // Toggle pills for Card vs Pin NPC trades
+  const btnModeCards = document.getElementById('btn-trade-mode-cards');
+  const btnModePins = document.getElementById('btn-trade-mode-pins');
+  if (btnModeCards && btnModePins) {
+    btnModeCards.classList.toggle('active', activeTradeMode === 'cards');
+    btnModePins.classList.toggle('active', activeTradeMode === 'pins');
+  }
+
+  // Render NPC Trade Offers (Cards or Enamel Pins)
   const offersContainer = document.getElementById('npc-offers-container');
   offersContainer.innerHTML = '';
+
+  if (activeTradeMode === 'pins') {
+    for (const offer of game.state.pinTradeOffers || []) {
+      const npc = NPC_TRADERS.find((n) => n.id === offer.npcId) || NPC_TRADERS[0];
+      const wantPin = getPinById(offer.wantPinId);
+      const givePin = getPinById(offer.givePinId);
+      if (!wantPin || !givePin) continue;
+
+      const playerOwnedCount = game.getPinTotalCount(wantPin.id);
+      const playerOwnsGivePin = game.getPinTotalCount(givePin.id) > 0;
+      const giveFinishObj = PIN_FINISHES[offer.giveFinish] || PIN_FINISHES.rose;
+
+      const offerEl = document.createElement('div');
+      offerEl.className = 'npc-offer-card';
+      offerEl.innerHTML = `
+        <div class="npc-header">
+          <div class="npc-avatar">${npc.avatar}</div>
+          <div>
+            <div style="font-weight: 800; font-size: 0.95rem;">${npc.name} <span style="font-weight: 600; color: var(--ink-muted); font-size: 0.8rem;">• Pin Lanyard Swap</span></div>
+            <div style="font-size: 0.8rem; color: var(--ink-muted); font-style: italic;">"${npc.quote}"</div>
+          </div>
+        </div>
+
+        <div class="trade-exchange-row">
+          <div style="display: flex; align-items: center; gap: 0.55rem;">
+            <div style="width: 44px; height: 44px; flex-shrink: 0;">${renderPinArtSVG(wantPin, 'rose')}</div>
+            <div>
+              <div style="font-size: 0.7rem; font-weight: 800; color: var(--ink-soft);">WANTS 1 PIN:</div>
+              <div style="font-weight: 800; font-size: 0.88rem;">${wantPin.name}</div>
+              <div style="font-size: 0.74rem; color: ${playerOwnedCount > 0 ? '#16a34a' : '#dc2626'}; font-weight: 700;">
+                You own: ${playerOwnedCount}
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 1.2rem;">⇄</div>
+
+          <div style="display: flex; align-items: center; gap: 0.55rem;">
+            <div style="width: 44px; height: 44px; flex-shrink: 0;">${renderPinArtSVG(givePin, offer.giveFinish)}</div>
+            <div>
+              <div style="font-size: 0.7rem; font-weight: 800; color: var(--ink-soft);">OFFERS PIN:</div>
+              <div style="font-weight: 800; font-size: 0.88rem;">
+                ${givePin.name} ${giveFinishObj.badge ? `<span style="color: #7c3aed;">(${giveFinishObj.badge})</span>` : ''}
+              </div>
+              <div style="font-size: 0.74rem; font-weight: 700; color: #581c87;">
+                + ${offer.bonusDust} Star Dust ✨ ${!playerOwnsGivePin ? '• <span style="color:#ef4444;">NEW PIN!</span>' : ''}
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-primary" data-pin-trade-id="${offer.id}" ${offer.completed || playerOwnedCount === 0 ? 'disabled' : ''}>
+            ${offer.completed ? '✅ Swapped' : '📌 Swap Pin'}
+          </button>
+        </div>
+      `;
+
+      offerEl.querySelector('[data-pin-trade-id]').addEventListener('click', () => {
+        const res = game.executePinTrade(offer.id);
+        if (res.error) {
+          showToast(res.error);
+        } else {
+          sound.playSuccess();
+          showToast(
+            `Swapped pins with ${npc.name}! Received ${res.givePin.name} + ${res.bonusDust} Star Dust! 📌`
+          );
+          renderAll();
+        }
+      });
+
+      offersContainer.appendChild(offerEl);
+    }
+    return;
+  }
 
   for (const offer of game.state.tradeOffers) {
     const npc = NPC_TRADERS.find((n) => n.id === offer.npcId) || NPC_TRADERS[0];
@@ -1007,6 +1130,107 @@ function renderTradeView() {
 
     offersContainer.appendChild(offerEl);
   }
+}
+
+function renderCommunityPinSwapBoard() {
+  const selectEl = document.getElementById('community-pin-give-select');
+  const boardContainer = document.getElementById('community-pin-board-slots');
+  if (!selectEl || !boardContainer) return;
+
+  const inv = game.state.pinInventory || {};
+  const ownedVariants = [];
+  for (const [key, entry] of Object.entries(inv)) {
+    if (entry && entry.count > 0) {
+      const pin = getPinById(entry.pinId);
+      const finishObj = PIN_FINISHES[entry.finish] || PIN_FINISHES.rose;
+      if (pin) {
+        ownedVariants.push({
+          key,
+          pin,
+          finishObj,
+          count: entry.count,
+          isDupe: entry.count > 1
+        });
+      }
+    }
+  }
+
+  // Sort duplicate pins first so players don't accidentally trade their only copy unless they want to
+  ownedVariants.sort((a, b) => Number(b.isDupe) - Number(a.isDupe) || b.count - a.count);
+
+  const prevVal = selectEl.value;
+  selectEl.innerHTML = '';
+  if (ownedVariants.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No Enamel Pins owned yet — roll a Pin Capsule in the Shop first!';
+    selectEl.appendChild(opt);
+  } else {
+    for (const item of ownedVariants) {
+      const opt = document.createElement('option');
+      opt.value = item.key;
+      opt.textContent = `${item.pin.name} (${item.finishObj.name}) — Owned ×${item.count}${
+        item.isDupe ? ' [DUPLICATE]' : ''
+      }`;
+      selectEl.appendChild(opt);
+    }
+    if (ownedVariants.some((v) => v.key === prevVal)) {
+      selectEl.value = prevVal;
+    }
+  }
+
+  boardContainer.innerHTML = '';
+  const slots = game.state.communityPinBoard || [];
+  slots.forEach((slot, idx) => {
+    const pin = getPinById(slot.pinId);
+    if (!pin) return;
+    const finishObj = PIN_FINISHES[slot.finish] || PIN_FINISHES.rose;
+    const isUnowned = game.getPinTotalCount(pin.id) === 0;
+
+    const slotEl = document.createElement('div');
+    slotEl.className = `corkboard-pin-slot ${finishObj.cssClass}`;
+    slotEl.style.width = '100%';
+    slotEl.style.maxWidth = '155px';
+    slotEl.style.height = '182px';
+    slotEl.innerHTML = `
+      <div style="font-size: 0.65rem; font-weight: 800; color: var(--ink-muted); width: 100%; display: flex; justify-content: space-between;">
+        <span>By ${slot.leftBy}</span>
+        ${isUnowned ? '<span style="color:#ef4444;font-weight:900;">NEW!</span>' : ''}
+      </div>
+      <div class="pin-art-circle" style="width: 72px; height: 72px;">${renderPinArtSVG(pin, slot.finish)}</div>
+      <div style="font-size: 0.76rem; font-weight: 800; text-align: center; line-height: 1.15; margin-top: 2px;">
+        ${pin.name}
+      </div>
+      <div style="font-size: 0.66rem; font-weight: 800; color: #7c3aed;">
+        ${finishObj.badge || finishObj.name}
+      </div>
+      <button class="btn-gold" style="padding: 0.25rem 0.6rem; font-size: 0.72rem; margin-top: 4px; width: 100%;" ${
+        ownedVariants.length === 0 ? 'disabled' : ''
+      }>
+        ⇄ Swap for This
+      </button>
+    `;
+
+    slotEl.addEventListener('click', () => {
+      const chosenKey = selectEl.value;
+      if (!chosenKey) {
+        showToast('Roll a Pin Capsule first so you have an Enamel Pin to trade on the board!');
+        return;
+      }
+      const res = game.swapWithCommunityBoard(idx, chosenKey);
+      if (res.error) {
+        showToast(res.error);
+      } else {
+        sound.playSuccess();
+        showToast(
+          `📋 Swapped your ${res.tradedPin.name} for ${res.receivedPin.name} on the Cafe Pin Board!`
+        );
+        renderAll();
+      }
+    });
+
+    boardContainer.appendChild(slotEl);
+  });
 }
 
 // ================= VIEW 2B: ENAMEL PIN CORKBOARD & CAPSULE COLLECTION =================

@@ -630,11 +630,12 @@ function createCardElement(card, finishId = 'standard', opts = {}) {
     </div>
   `;
 
-  // Attach interactive 3D tilt & holographic pointer tracking
-  el.addEventListener('mousemove', (e) => {
+  // Attach interactive 3D tilt & holographic pointer tracking (Mouse & Mobile/Tablet Touch)
+  const applyTilt = (clientX, clientY) => {
     const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
     const px = Math.round((x / rect.width) * 100);
     const py = Math.round((y / rect.height) * 100);
     const ry = ((x / rect.width - 0.5) * 22).toFixed(2);
@@ -644,14 +645,28 @@ function createCardElement(card, finishId = 'standard', opts = {}) {
     el.style.setProperty('--ry', `${ry}deg`);
     el.style.setProperty('--mx', `${px}%`);
     el.style.setProperty('--my', `${py}%`);
-  });
+  };
 
-  el.addEventListener('mouseleave', () => {
+  const resetTilt = () => {
     el.style.setProperty('--rx', '0deg');
     el.style.setProperty('--ry', '0deg');
     el.style.setProperty('--mx', '50%');
     el.style.setProperty('--my', '50%');
-  });
+  };
+
+  el.addEventListener('mousemove', (e) => applyTilt(e.clientX, e.clientY));
+  el.addEventListener('mouseleave', resetTilt);
+  el.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches && e.touches[0]) {
+        applyTilt(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    },
+    { passive: true }
+  );
+  el.addEventListener('touchend', resetTilt, { passive: true });
+  el.addEventListener('touchcancel', resetTilt, { passive: true });
 
   return el;
 }

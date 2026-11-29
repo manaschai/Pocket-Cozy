@@ -1583,3 +1583,521 @@ button:disabled {
   color: var(--ink-muted);
   cursor: pointer;
 }
+
+
+/* ================= TABLET & MOBILE RESPONSIVE OPTIMIZATIONS ================= */
+
+/* Prevent iOS tap highlight flash & ensure smooth touch scrolling */
+button,
+.collectible-card,
+.card-flip-container,
+.booster-pack-visual,
+.gashapon-ball,
+.pin-backing-card,
+.corkboard-pin-slot,
+.shelf-mini-card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Tablet Layout (<= 1024px) */
+@media (max-width: 1024px) {
+  .app-header {
+    padding: 0.65rem 1rem;
+  }
+
+  .main-content {
+    padding: 1.15rem 1rem;
+  }
+
+  .packs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .capsules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .binder-book {
+    padding: 1.2rem;
+    border-radius: 20px;
+  }
+
+  .binder-grid {
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 1rem;
+  }
+
+  .corkboard-slots-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+/* Mobile & Small Tablet Layout (<= 720px) */
+@media (max-width: 720px) {
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-header {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .header-inner {
+    gap: 0.5rem;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    font-size: 1.2rem;
+    border-radius: 10px;
+  }
+
+  .brand-title h1 {
+    font-size: 1.05rem;
+  }
+
+  .collector-rank-pill {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.45rem;
+  }
+
+  .stats-bar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.35rem;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .stats-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .currency-pill {
+    padding: 0.28rem 0.58rem;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.92rem;
+    flex-shrink: 0;
+  }
+
+  /* Thumb-Friendly Bottom Navigation Dock on Mobile */
+  .nav-tabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 95;
+    background: rgba(251, 247, 240, 0.97);
+    backdrop-filter: blur(14px);
+    border-radius: 18px 18px 0 0;
+    border: none;
+    border-top: 2px solid var(--border-warm);
+    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    box-shadow: 0 -6px 20px rgba(44, 34, 30, 0.12);
+    gap: 0.25rem;
+  }
+
+  .nav-tab {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.4rem 0.25rem;
+    font-size: 0.72rem;
+    gap: 0.15rem;
+    border-radius: 12px;
+    position: relative;
+  }
+
+  .nav-tab span:first-child {
+    font-size: 1.15rem;
+  }
+
+  .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    font-size: 0.6rem;
+    padding: 0.05rem 0.35rem;
+  }
+
+  .main-content {
+    padding: 0.85rem 0.75rem;
+  }
+
+  /* Compact Cozy Display Shelf on Mobile */
+  .shelf-banner {
+    padding: 0.9rem;
+    margin-bottom: 1.15rem;
+    gap: 0.85rem;
+    border-radius: 16px;
+  }
+
+  .shelf-info h2 {
+    font-size: 0.96rem;
+    flex-wrap: wrap;
+  }
+
+  .shelf-info p {
+    font-size: 0.78rem;
+  }
+
+  .shelf-slots {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .shelf-mini-card {
+    width: 58px;
+    height: 78px;
+    flex-shrink: 0;
+  }
+
+  .shelf-mini-card .mini-art {
+    width: 42px;
+    height: 38px;
+  }
+
+  .shelf-claim-box {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .shelf-claim-box button {
+    flex: 1;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  /* Responsive 2-Column Pack & Capsule Grids */
+  .shop-header-row h2 {
+    font-size: 1.15rem;
+  }
+
+  .pity-meter {
+    font-size: 0.76rem;
+    padding: 0.3rem 0.65rem;
+    width: 100%;
+    text-align: center;
+  }
+
+  .packs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .pack-card {
+    padding: 0.85rem 0.65rem;
+    border-radius: 16px;
+  }
+
+  .booster-pack-visual {
+    width: 122px;
+    height: 170px;
+    padding: 12px 8px;
+    margin: 0.2rem 0 0.75rem;
+  }
+
+  .pack-badge-circle {
+    width: 52px;
+    height: 52px;
+    font-size: 1.75rem;
+  }
+
+  .pack-visual-title {
+    font-size: 0.82rem;
+  }
+
+  .pack-meta-title {
+    font-size: 0.96rem;
+  }
+
+  .pack-meta-sub {
+    font-size: 0.7rem;
+  }
+
+  .pack-meta-desc {
+    font-size: 0.74rem;
+    margin-bottom: 0.65rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pack-progress-row {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.6rem;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pack-card .btn-primary {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  /* Horizontal Pill Scroller for Binder & Pin Series */
+  .binder-controls {
+    padding: 0.75rem;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .set-selector-pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .set-selector-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .set-pill-btn {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    padding: 0.38rem 0.75rem;
+  }
+
+  .binder-filter-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .binder-select {
+    width: 100%;
+    font-size: 0.76rem;
+    padding: 0.38rem 0.5rem;
+  }
+
+  /* 2-Column Card Binder Grid on Mobile Phones */
+  .binder-book {
+    padding: 0.85rem 0.65rem;
+    border-radius: 18px;
+    border-width: 3px;
+  }
+
+  .binder-page-header h2 {
+    font-size: 1.05rem !important;
+  }
+
+  .binder-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .collectible-card,
+  .card-flip-container,
+  .binder-empty-slot {
+    width: 100%;
+    max-width: 176px;
+    height: 254px;
+  }
+
+  .collectible-card {
+    padding: 7px;
+    border-width: 4.5px;
+  }
+
+  .card-art-frame {
+    height: 110px;
+  }
+
+  .card-name {
+    font-size: 0.74rem;
+  }
+
+  .card-cozy-badge {
+    font-size: 0.62rem;
+    padding: 0.05rem 0.3rem;
+  }
+
+  .card-vibe-line {
+    font-size: 0.62rem;
+    padding: 0.14rem 0.35rem;
+  }
+
+  .card-flavor-text {
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+
+  .card-bottom-bar {
+    font-size: 0.62rem;
+  }
+
+  /* Enamel Pin Corkboard & Tray on Mobile */
+  .corkboard-showcase {
+    padding: 0.9rem;
+    border-width: 6px;
+    border-radius: 18px;
+  }
+
+  .corkboard-header {
+    padding: 0.7rem 0.85rem;
+  }
+
+  .corkboard-slots-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .corkboard-pin-slot {
+    width: 100%;
+    max-width: 120px;
+    height: 136px;
+    padding: 0.45rem;
+    border-radius: 14px;
+  }
+
+  .corkboard-pin-slot .pin-art-circle {
+    width: 62px !important;
+    height: 62px !important;
+  }
+
+  .capsules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .capsule-machine-card {
+    padding: 0.85rem 0.6rem;
+  }
+
+  .gashapon-ball {
+    width: 68px;
+    height: 68px;
+    font-size: 1.7rem;
+  }
+
+  .pin-tray-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .pin-backing-card,
+  .pin-empty-card {
+    width: 100%;
+    max-width: 170px;
+    height: 215px;
+    padding: 0.6rem;
+  }
+
+  /* Pack Opening Overlay on Mobile */
+  .pack-stage-overlay {
+    justify-content: flex-start;
+    padding: 1rem 0.65rem 2.5rem;
+  }
+
+  .stage-header h2 {
+    font-size: 1.25rem;
+  }
+
+  .stage-header p {
+    font-size: 0.82rem;
+  }
+
+  .stage-pack-tear-box .booster-pack-visual {
+    width: 175px;
+    height: 245px;
+  }
+
+  .pulled-cards-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    width: 100%;
+    justify-items: center;
+  }
+
+  .pulled-cards-row .card-flip-container:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .stage-controls {
+    position: sticky;
+    bottom: 0.5rem;
+    z-index: 10;
+    background: rgba(24, 18, 16, 0.92);
+    padding: 0.6rem 0.85rem;
+    border-radius: 16px;
+    width: 100%;
+  }
+
+  /* Card & Pin Detail Modal on Mobile */
+  .modal-backdrop {
+    padding: 0.65rem;
+    align-items: flex-end;
+  }
+
+  .modal-card-dialog {
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 1.15rem 1rem;
+    border-radius: 20px 20px 14px 14px;
+    gap: 1rem;
+  }
+
+  .modal-card-dialog .collectible-card {
+    width: 185px;
+    height: 262px;
+  }
+
+  /* Trading Post on Mobile */
+  .panel-box {
+    padding: 1rem 0.85rem;
+  }
+
+  .trade-exchange-row {
+    padding: 0.65rem;
+    gap: 0.5rem;
+  }
+
+  .trade-exchange-row button {
+    width: 100%;
+  }
+
+  .toast-container {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+  }
+
+  .toast {
+    text-align: center;
+    font-size: 0.82rem;
+  }
+}
+
+/* Extra-Compact Phones (<= 380px) */
+@media (max-width: 380px) {
+  .packs-grid,
+  .capsules-grid {
+    grid-template-columns: 1fr;
+  }
+}
